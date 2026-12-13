@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>护甲免伤计算器</title>
+<style>
+:root{
+  --bg:#0a0c11; --card:#151a24; --card2:#1b2130; --sunk:#0f131b;
+  --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.14);
+  --gold:#f4cb74; --gold2:#d9a13c; --blue:#5b8dff; --red:#ff6068; --green:#3ddc97;
+  --text:#eef2f8; --dim:#8d95a7; --dim2:#6b7385;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:radial-gradient(900px 460px at 50% -10%, #1b2436 0%, rgba(10,12,17,0) 62%), #0a0c11;
+  color:var(--text);
+  font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.5; min-height:100vh;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  overscroll-behavior-y:contain;
+}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+input{-webkit-tap-highlight-color:transparent}
+
+/* ---------- 顶栏 ---------- */
+/* 拖动/长按别去选字、别弹系统菜单 */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+canvas{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none}
+body.dragging{cursor:grabbing}
+body.dragging *{cursor:grabbing}
+.hdr{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 4px}
+.logo{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;
+  font-weight:800;font-size:11px;color:#12161f;letter-spacing:.2px;
+  background:linear-gradient(145deg,#f9d995,#d59a2e);box-shadow:0 5px 14px rgba(213,154,46,.24)}
+.ttl{flex:1;min-width:0}
+.ttl h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.4px}
+.ttl p{margin:0;font-size:10.5px;color:var(--dim2)}
+.hbtns{display:flex;gap:7px}
+.hbtns button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.035);
+  color:#b6bece;font-size:12px;padding:6px 11px;border-radius:9px;min-width:34px}
+.hbtns button:active{background:rgba(244,203,116,.14);color:var(--gold)}
+
+/* ---------- 曲线 ---------- */
+.hero{margin:6px 12px 10px;background:linear-gradient(#161b26,#12171f);
+  border:1px solid var(--line);border-radius:18px;padding:12px 12px 8px;position:relative;overflow:hidden}
+.heroTop{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 2px 4px}
+.big>span{display:block;font-size:11px;color:#7f8798;letter-spacing:.3px}
+.big>b{display:block;font-size:36px;line-height:1.05;letter-spacing:-1.2px;font-weight:800;
+  font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fff6e2,#eebc57);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big>b.neg{background:linear-gradient(180deg,#ffd3d5,#ff6068);-webkit-background-clip:text;background-clip:text}
+.stats{display:flex;gap:13px;padding-bottom:5px}
+.stats>div{text-align:right}
+.stats span{display:block;font-size:10px;color:#7f8798}
+.stats b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:176px;display:block;touch-action:none;margin-top:2px}
+.heroFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:1px}
+.legend{display:flex;flex-wrap:wrap;gap:9px;font-size:10.5px;color:var(--dim2);align-items:center}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+.legend i.g{background:var(--gold);box-shadow:0 0 6px rgba(244,203,116,.5)}
+.legend i.w{background:rgba(255,255,255,.42)}
+.legend i.c{background:#5be0d8;box-shadow:0 0 6px rgba(91,224,216,.5)}
+.legend span.off{display:none}
+.pinbtn{appearance:none;flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--dim);font-size:11px;padding:4px 10px;border-radius:8px;white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.pinbtn.on{border-color:rgba(91,224,216,.5);background:rgba(91,224,216,.12);color:#5be0d8;font-weight:600}
+
+/* 总览键 */
+.ovbtn{appearance:none;flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--dim);font-size:11px;padding:4px 10px;border-radius:8px;white-space:nowrap}
+.ovbtn.on{border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.12);color:#e8eefb;font-weight:600}
+
+/* 固定区 */
+.pinbar{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.pinbtns{display:flex;gap:6px;align-items:center}
+.pinadd{appearance:none;flex:1;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--dim);font-size:11px;padding:5px 4px;border-radius:8px;white-space:nowrap}
+.pinadd:active{border-color:rgba(244,203,116,.45);color:var(--gold)}
+.pinhead{appearance:none;flex:0 0 auto;border:0;background:transparent;color:var(--dim2);
+  font-size:11px;display:flex;align-items:center;gap:3px;padding:4px 2px}
+.pinhead .chev{transition:transform .2s;font-size:9px}
+.pinbar.open .pinhead .chev{transform:rotate(180deg)}
+.pinlist{display:none;padding:3px 0 1px}
+.pinbar.open .pinlist{display:block}
+.pinrow{display:grid;grid-template-columns:14px 1fr auto auto auto;gap:6px;align-items:center;
+  padding:5px 3px;font-size:11.5px;color:#b9c1d0;border-radius:7px}
+.pinrow.hl{background:rgba(255,255,255,.06)}
+.pinrow .dot{width:8px;height:8px;border-radius:50%;background:var(--c,#5be0d8);
+  box-shadow:0 0 6px var(--c,#5be0d8);margin-left:3px}
+.pinrow .line{width:13px;height:3px;border-radius:2px;background:var(--c,#5be0d8);
+  box-shadow:0 0 6px var(--c,#5be0d8)}
+.pinrow .txt{font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pinrow .txt b{color:var(--c,#5be0d8);font-weight:600}
+.pinrow .txt i{font-style:normal;color:var(--dim2);font-size:10px}
+.pinrow.off .dot,.pinrow.off .line{background:rgba(255,255,255,.16);box-shadow:none}
+.pinrow.off .txt{color:var(--dim2)}
+.pinrow.off .txt b{color:var(--dim2)}
+.eyebtn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--dim2);border-radius:7px;width:28px;height:24px;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;padding:0}
+.eyebtn svg{display:block}
+.eyebtn.on{color:#8d95a7}
+.eyebtn.on:active{color:var(--gold)}
+.numbtn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:#4a5162;border-radius:7px;width:26px;height:24px;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+  font-size:10.5px;position:relative;overflow:hidden}
+.numbtn.on{color:#8d95a7;border-color:rgba(255,255,255,.18)}
+.numbtn::after{content:'';position:absolute;left:3px;right:3px;top:50%;height:1px;
+  background:currentColor;transform:rotate(-40deg)}
+.numbtn.on::after{display:none}
+.pinrow.off .numbtn{opacity:.45}
+.delbtn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--dim2);border-radius:7px;font-size:10.5px;padding:2px 6px;line-height:1.4}
+.delbtn:active{color:#ff8f94;border-color:rgba(255,96,104,.4)}
+
+/* 预设编辑模式 */
+.peditbtn{height:30px;border-radius:9px;border:1px solid var(--line);background:transparent;
+  color:var(--dim);font-size:11.5px;padding:0 9px;line-height:1}
+.peditbtn.on{border-color:rgba(244,203,116,.5);background:rgba(244,203,116,.12);color:var(--gold);font-weight:600}
+.ctrl.editing .pchip{border-style:dashed;border-color:rgba(244,203,116,.34);color:#f0dcb4;cursor:text}
+.ctrl.editing .pchip.on{border-color:rgba(244,203,116,.5)}
+.chdR{display:flex;align-items:center;gap:6px}
+.lockbtn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--dim2);font-size:11px;padding:4px 8px;border-radius:8px;white-space:nowrap}
+.lockbtn.on{border-color:rgba(91,224,216,.5);background:rgba(91,224,216,.12);color:#5be0d8;font-weight:600}
+
+/* ---------- 控制条 ---------- */
+#ctrls{padding:0 12px}
+.ctrl{background:linear-gradient(#151a24,#121620);border:1px solid var(--line);
+  border-radius:15px;padding:8px 13px 9px;margin-bottom:7px}
+.chd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chd .cn{font-size:12.5px;color:#aeb7c8;font-weight:600;letter-spacing:.3px;white-space:nowrap}
+.numwrap{display:flex;align-items:baseline;gap:1px;background:var(--sunk);
+  border:1px solid var(--line);border-radius:9px;padding:2px 8px;transition:border-color .18s}
+.numwrap:focus-within{border-color:rgba(244,203,116,.45)}
+.numwrap input{width:62px;text-align:right;border:0;background:transparent;color:var(--gold);
+  font-family:inherit;font-size:16px;font-weight:700;outline:none;padding:0;min-height:22px;
+  font-variant-numeric:tabular-nums}
+.numwrap input::-webkit-outer-spin-button,.numwrap input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.numwrap .u{font-size:11px;color:var(--dim2)}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;display:block;background-color:transparent;
+  background-image:linear-gradient(to right,var(--gold) 0%,var(--gold) var(--p,0%),
+    rgba(255,255,255,.12) var(--p,0%),rgba(255,255,255,.12) 100%);
+  background-size:100% 5px;background-position:0 center;background-repeat:no-repeat;
+  margin:4px 0 0;outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:transparent;border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+  margin-top:-8.5px;background:linear-gradient(145deg,#ffe9bb,#dda43c);
+  box-shadow:0 2px 8px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.25)}
+input[type=range]::-moz-range-track{height:5px;background:transparent}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;
+  background:linear-gradient(145deg,#ffe9bb,#dda43c);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+
+/* ---------- 预设 chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:5px;align-items:center}
+.chip{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.035);
+  color:#c3cad8;font-size:12px;padding:5px 11px;border-radius:9px;line-height:1.2;
+  font-variant-numeric:tabular-nums;transition:.15s;user-select:none;-webkit-user-select:none}
+.chip.on{background:rgba(244,203,116,.13);border-color:rgba(244,203,116,.5);color:var(--gold);font-weight:600}
+.chip:active{transform:scale(.95)}
+.chip.add{border-style:dashed;color:var(--dim2);padding:5px 10px}
+.hold{animation:pulse .35s ease}
+@keyframes pulse{50%{transform:scale(1.08);border-color:var(--gold)}}
+
+/* ---------- 弹层 ---------- */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.58);opacity:0;pointer-events:none;
+  transition:opacity .2s;z-index:80}
+.mask.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:90;background:#141922;
+  border-radius:20px 20px 0 0;border-top:1px solid var(--line2);
+  transform:translateY(101%);transition:transform .26s cubic-bezier(.2,.85,.2,1);
+  max-height:84vh;display:flex;flex-direction:column;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+.sheet.on{transform:none}
+.sheetHd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.sheetHd span{font-size:14px;font-weight:700;letter-spacing:.4px}
+.sheetHd button{appearance:none;border:0;background:rgba(255,255,255,.06);color:var(--dim);
+  width:30px;height:30px;border-radius:50%;font-size:14px;line-height:1}
+.sheetBody{overflow-y:auto;padding:4px 16px 8px;-webkit-overflow-scrolling:touch}
+.sheetBody p{margin:0 0 10px;font-size:13px;color:#b9c1d0;line-height:1.65}
+.sheetBody b{color:var(--gold)}
+.kbd{display:block;background:var(--sunk);border:1px solid var(--line);border-radius:10px;
+  padding:9px 11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;
+  color:#dfe6f2;margin:0 0 10px;line-height:1.7;white-space:pre-line;overflow-x:auto}
+.btnrow{display:flex;gap:8px;margin-top:12px}
+.btnrow button{flex:1;appearance:none;padding:11px;border-radius:11px;font-size:14px;font-weight:600;
+  border:1px solid var(--line2);background:transparent;color:#b6bece}
+.btnrow button.primary{background:linear-gradient(180deg,rgba(244,203,116,.2),rgba(244,203,116,.1));
+  border-color:rgba(244,203,116,.4);color:var(--gold)}
+.btnrow button.danger{color:#ff8f94;border-color:rgba(255,96,104,.3)}
+
+/* 预设编辑 */
+.pedit{display:flex;align-items:center;gap:10px;margin:6px 0 2px}
+.pedit input{flex:1;background:var(--sunk);border:1px solid var(--line2);border-radius:12px;
+  color:var(--text);font-family:inherit;font-size:26px;font-weight:700;text-align:center;
+  padding:12px;outline:none;font-variant-numeric:tabular-nums}
+.pedit input:focus{border-color:rgba(244,203,116,.5)}
+.pedit input::selection{background:rgba(244,203,116,.32);color:#fff}
+.pedit .u{font-size:15px;color:var(--dim2)}
+
+/* 装备列表 */
+.grow{display:grid;grid-template-columns:36px 1fr 74px 34px;gap:8px;align-items:center;margin-bottom:7px}
+.gchk{appearance:none;width:32px;height:32px;border-radius:9px;border:1px solid var(--line2);
+  background:var(--sunk);color:var(--dim2);font-size:13px;line-height:1}
+.gchk.on{background:rgba(244,203,116,.16);border-color:rgba(244,203,116,.5);color:var(--gold)}
+.grow input{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:9px;
+  color:var(--text);font-family:inherit;font-size:13.5px;padding:7px 9px;outline:none;min-height:34px}
+.grow input.num{text-align:right;font-variant-numeric:tabular-nums}
+.grow input:focus{border-color:rgba(244,203,116,.45)}
+.gdel{appearance:none;border:1px solid var(--line);background:var(--sunk);color:var(--dim2);
+  height:34px;border-radius:9px;font-size:15px;line-height:1}
+.gsum{font-size:12px;color:var(--gold);font-variant-numeric:tabular-nums}
+
+/* 可编辑预设 */
+.pchip{width:52px;height:30px;text-align:center;background:rgba(255,255,255,.045);
+  border:1px solid var(--line);color:#c3cad8;font-family:inherit;font-size:12.5px;font-weight:600;
+  border-radius:9px;outline:none;padding:0 4px;font-variant-numeric:tabular-nums;
+  -webkit-appearance:none;appearance:none;transition:border-color .15s,background .15s,color .15s}
+.pchip:focus{border-color:rgba(244,203,116,.55);background:rgba(244,203,116,.10);color:var(--gold)}
+.pchip.on{border-color:rgba(244,203,116,.45);background:rgba(244,203,116,.12);color:var(--gold)}
+.pchip::-webkit-outer-spin-button,.pchip::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.padd{width:32px;height:30px;border-radius:9px;border:1px dashed var(--line2);background:transparent;
+  color:var(--dim2);font-size:14px;line-height:1}
+.padd:active{border-color:rgba(244,203,116,.5);color:var(--gold)}
+
+/* 结论 */
+.concl{margin:0 12px 12px;background:linear-gradient(#151a24,#121620);border:1px solid var(--line);
+  border-radius:15px;padding:11px 13px 12px}
+.concl .cardhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.concl .ct{font-size:12.5px;color:#aeb7c8;font-weight:600;letter-spacing:.3px}
+.linkbtn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--gold);font-size:12px;padding:4px 11px;border-radius:8px}
+.linkbtn:active{background:rgba(244,203,116,.16)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fld{display:block;background:var(--sunk);border:1px solid var(--line);border-radius:11px;padding:6px 10px}
+.fld:focus-within{border-color:rgba(244,203,116,.45)}
+.fld>span{display:block;font-size:10.5px;color:#7f8798}
+.fld input{width:100%;border:0;background:transparent;color:var(--text);font-family:inherit;
+  font-size:16px;font-weight:700;outline:none;padding:0;min-height:22px;font-variant-numeric:tabular-nums}
+.fld input::-webkit-outer-spin-button,.fld input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.fld.out b{font-size:16px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
+.rev{margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+.revhd{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:#7f8798}
+.revhd b{color:var(--gold);font-size:14px;font-variant-numeric:tabular-nums}
+.rev input[type=range]{margin:2px 0 0;background-color:transparent}
+.revout{margin:4px 0 0;font-size:12px;color:#b9c1d0;line-height:1.55}
+.revout em{font-style:normal;color:var(--gold);font-variant-numeric:tabular-nums}
+
+/* 横屏放大看 */
+.zoomwrap{position:fixed;inset:0;z-index:300;background:#0a0c11;display:none}
+.zoomwrap.on{display:block}
+.zoominner{position:absolute;top:0;left:0;width:100vh;height:100vw;
+  transform:translateX(100vw) rotate(90deg);transform-origin:top left;
+  padding:14px 14px 44px;display:flex;align-items:stretch}
+.zoominner{display:flex;flex-direction:column}
+.zcanvas{flex:1 1 auto;min-height:0}
+.zcanvas canvas{width:100%;height:100%;margin:0;display:block}
+.zlegend{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;
+  padding:8px 4px 2px;font-size:11px;color:#b9c1d0}
+.zlegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.zlegend i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.zoomclose{position:fixed;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:310;
+  appearance:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);
+  background:rgba(30,36,48,.9);color:#dfe6f2;font-size:15px;line-height:1;display:none}
+.zoomwrap.on .zoomclose{display:block}
+.toast{position:fixed;left:50%;bottom:60px;transform:translate(-50%,8px);z-index:120;
+  background:rgba(32,38,50,.97);border:1px solid var(--line2);color:#e7ecf5;
+  font-size:13px;padding:9px 16px;border-radius:12px;opacity:0;pointer-events:none;
+  transition:.2s;max-width:78vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="logo">602</div>
+  <div class="ttl">
+    <h1>护甲 · 免伤</h1>
+    <p>王者荣耀伤害减免</p>
+  </div>
+  <div class="hbtns">
+    <button id="btnGear">装备</button>
+    <button id="btnHelp">?</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="heroTop">
+    <div class="big">
+      <span id="bigLabel">物理免伤</span>
+      <b id="rPct">0.0%</b>
+    </div>
+    <div class="stats">
+      <div><span>总护甲</span><b id="rTotal">0</b></div>
+      <div><span>穿透后</span><b id="rEff">0</b></div>
+      <div><span>承伤</span><b id="rMul">1.00×</b></div>
+    </div>
+  </div>
+  <canvas id="cv"></canvas>
+  <div class="heroFoot">
+    <div class="legend" id="legend">
+      <span><i class="g"></i>当前</span>
+      <span><i class="w"></i>无穿透</span>
+      <span id="lgPin" class="off"><i class="c"></i>固定</span>
+    </div>
+    <button class="ovbtn" id="btnZoom">⤢</button>
+    <button class="ovbtn" id="btnLabel">都显示</button>
+    <button class="ovbtn" id="btnOverview">总览</button>
+  </div>
+
+  <div class="pinbar" id="pinBar">
+    <div class="pinbtns">
+      <button class="pinadd" id="btnPinA">＋ 护甲点</button>
+      <button class="pinadd" id="btnPinP">＋ 穿透线</button>
+      <button class="pinhead" id="pinHead">
+        <span id="pinTitle">固定 0</span>
+        <span class="chev">▾</span>
+      </button>
+    </div>
+    <div class="pinlist" id="pinList"></div>
+  </div>
+</section>
+
+<div id="ctrls"></div>
+
+<section class="concl">
+  <div class="cardhd">
+    <span class="ct">结论</span>
+    <button class="linkbtn" id="btnCopy">复制</button>
+  </div>
+  <div class="row2">
+    <label class="fld"><span>生命值</span>
+      <input id="inHp" type="number" inputmode="numeric" min="0" max="30000" step="100"></label>
+    <div class="fld out"><span>等效生命</span><b id="rEhp">—</b></div>
+  </div>
+  <div class="rev">
+    <div class="revhd"><span>目标减伤</span><b id="tgtVal">50%</b></div>
+    <input type="range" id="inTgt" min="5" max="90" step="1">
+    <p class="revout" id="tgtOut"></p>
+  </div>
+</section>
+
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet">
+  <div class="sheetHd"><span id="sheetTitle"></span><button id="sheetX">✕</button></div>
+  <div class="sheetBody" id="sheetBody"></div>
+</div>
+
+<div class="zoomwrap" id="zoomWrap">
+  <div class="zoominner" id="zoomInner">
+    <div class="zcanvas" id="zCanvasSlot"></div>
+    <div class="zlegend" id="zoomLegend"></div>
+  </div>
+  <button class="zoomclose" id="btnZoomClose">✕</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   王者荣耀 护甲 / 免伤
+   免伤 = A/(A+602)；穿透后 A = (总护甲 − 固定) × (1 − 百分比)
+   ============================================================ */
+
+var K = 602;
+var LS_KEY = 'hok-armor-v2';
+
+var DEFAULT_ITEMS = [
+  { id:'boots',   name:'影忍之足', armor:110 },
+  { id:'cloth',   name:'布甲',     armor:90  },
+  { id:'thorn',   name:'反伤刺甲', armor:420 },
+  { id:'glacier', name:'极寒风暴', armor:360 },
+  { id:'omen',    name:'不祥征兆', armor:270 },
+  { id:'frost',   name:'冰痕之握', armor:240 },
+  { id:'redlot',  name:'红莲斗篷', armor:270 },
+  { id:'violent', name:'暴烈之甲', armor:220 },
+  { id:'bramble', name:'荆棘之甲', armor:400 }
+];
+
+/* 四个可变项：滑块 + 数字 + 可自定义预设 */
+var CTRLS = [
+  { k:'base', name:'基础护甲',  max:2000, step:1, unit:'',  pre:[200, 340, 500, 700] },
+  { k:'gear', name:'装备护甲',  max:1800, step:1, unit:'',  pre:[0, 420, 800, 1200] },
+  { k:'flat', name:'穿透',      max:600,  step:5, unit:'',  pre:[0, 60, 100, 200] },
+  { k:'pct',  name:'百分比穿透', max:100,  step:1, unit:'%', pre:[0, 15, 30, 40] }
+];
+
+var S = {
+  base: 340, gear: 0, flat: 0, pct: 0,
+  hp: 8000, target: 50, touched: false,
+  pinA: [], pinP: [], baseLine: { on: true, num: true }, curLine: { on: true, num: true }, hlA: null, hlP: null, hlB: false, overview: false, backToOverview: false, pinOpen: false, labelMode: 'both', zoomed: false,
+  pre: {
+    base: [200, 340, 500, 700],
+    gear: [0, 420, 800, 1200],
+    flat: [0, 60, 100, 200],
+    pct:  [0, 15, 30, 40]
+  },
+  items: DEFAULT_ITEMS.map(function (o) { return { id:o.id, name:o.name, armor:o.armor }; }),
+  picked: {}
+};
+
+var chartXMax = null;   // 当前曲线横轴上限
+var drag = null;        // 拖动中（不抢指针、不改数据）
+var previewX = null;    // 拖动时手指位置对应的护甲，仅用于预览
+var elRefs = {};
+
+/* ---------------- 小工具 ---------------- */
+function $(s) { return document.querySelector(s); }
+function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
+function fmt0(v) { return String(Math.round(v)); }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+var toastTimer = null;
+function toast(msg) {
+  var el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('on'); }, 1500);
+}
+
+/* ---------------- 公式 ---------------- */
+function mitigation(a) {
+  if (a >= 0) return a / (a + K);
+  return a / K;                      // 负护甲线性，−602 时挨两倍
+}
+function effArmor(total, flat, pct) {
+  return (total - flat) * (1 - pct);  // 先固定，后百分比
+}
+function totalArmor() { return num(S.base) + num(S.gear); }
+function currentEff() { return effArmor(totalArmor(), num(S.flat), clamp(num(S.pct), 0, 100) / 100); }
+
+/* ---------------- 存储 ---------------- */
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { }
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    ['base', 'gear', 'flat', 'pct', 'hp', 'target', 'touched', 'pinOpen', 'labelMode', 'hlA', 'hlP', 'hlB', 'overview', 'backToOverview'].forEach(function (k) {
+      if (o[k] !== undefined && o[k] !== null) S[k] = num(o[k]);
+    });
+    if (o.pre && typeof o.pre === 'object') {
+      Object.keys(S.pre).forEach(function (k) {
+        if (Array.isArray(o.pre[k])) S.pre[k] = o.pre[k].map(num).slice(0, 10);
+      });
+    }
+    if (Array.isArray(o.items) && o.items.length) {
+      S.items = o.items.filter(function (x) { return x && x.id; }).map(function (x) {
+        return { id:String(x.id), name:String(x.name || '装备'), armor:num(x.armor) };
+      });
+    }
+    if (o.picked && typeof o.picked === 'object') S.picked = o.picked;
+    if (o.baseLine && typeof o.baseLine === 'object') {
+      S.baseLine = { on: o.baseLine.on !== false, num: o.baseLine.num !== false };
+    }
+    if (o.curLine && typeof o.curLine === 'object') {
+      S.curLine = { on: o.curLine.on !== false, num: o.curLine.num !== false };
+    }
+    if (Array.isArray(o.pinA)) {
+      S.pinA = o.pinA.slice(0, 6).filter(function (x) { return x && typeof x === 'object'; })
+        .map(function (x) { return { v: num(x.v), on: x.on !== false, num: x.num !== false }; });
+    }
+    if (Array.isArray(o.pinP)) {
+      S.pinP = o.pinP.slice(0, 6).filter(function (x) { return x && typeof x === 'object'; })
+        .map(function (x) { return { pct: num(x.pct), flat: num(x.flat), on: x.on !== false, num: x.num !== false }; });
+    }
+    /* 老数据兼容：以前的单个 hl 字符串 */
+    if (typeof o.hl === 'string') {
+      if (o.hl.charAt(0) === 'a') S.hlA = parseInt(o.hl.slice(1), 10);
+      if (o.hl.charAt(0) === 'p') S.hlP = parseInt(o.hl.slice(1), 10);
+    }
+    if (o.hl === null) S.overview = true;
+  } catch (e) { }
+}
+
+/* ---------------- 渲染四个控制条 ---------------- */
+function buildControls() {
+  var box = $('#ctrls');
+  box.innerHTML = '';
+  CTRLS.forEach(function (c) {
+    var wrap = document.createElement('div');
+    wrap.className = 'ctrl';
+
+    var hd = document.createElement('div');
+    hd.className = 'chd';
+    var name = document.createElement('span');
+    name.className = 'cn';
+    name.textContent = c.name;
+
+    var nw = document.createElement('div');
+    nw.className = 'numwrap';
+    var inp = document.createElement('input');
+    inp.type = 'number';
+    inp.inputMode = 'numeric';
+    inp.min = 0;
+    inp.max = c.max;
+    inp.step = c.step;
+    nw.appendChild(inp);
+    if (c.unit) {
+      var u = document.createElement('span');
+      u.className = 'u';
+      u.textContent = c.unit;
+      nw.appendChild(u);
+    }
+    hd.appendChild(name);
+
+    var right = document.createElement('div');
+    right.className = 'chdR';
+    right.appendChild(nw);
+    hd.appendChild(right);
+
+    var sl = document.createElement('input');
+    sl.type = 'range';
+    sl.min = 0;
+    sl.max = c.max;
+    sl.step = c.step;
+
+    var chips = document.createElement('div');
+    chips.className = 'chips';
+
+    wrap.appendChild(hd);
+    wrap.appendChild(sl);
+    wrap.appendChild(chips);
+    box.appendChild(wrap);
+
+    elRefs[c.k] = { input: inp, slider: sl, chips: chips, editing: false };
+
+    sl.addEventListener('input', function () {
+      setVal(c.k, num(sl.value), true);
+    });
+    inp.addEventListener('input', function () {
+      var v = clamp(num(inp.value), 0, c.max);
+      setVal(c.k, v, false);
+    });
+    inp.addEventListener('blur', function () {
+      inp.value = S[c.k];
+    });
+  });
+  renderPresets();
+  syncControls();
+}
+
+function renderPresets() {
+  CTRLS.forEach(function (c) {
+    var ref = elRefs[c.k];
+    if (!ref) return;
+    var box = ref.chips;
+    var editing = !!ref.editing;
+    box.innerHTML = '';
+    box.parentNode.classList.toggle('editing', editing);
+
+    S.pre[c.k].forEach(function (v, idx) {
+      var inp = document.createElement('input');
+      inp.className = 'pchip';
+      inp.type = 'number';
+      inp.inputMode = 'numeric';
+      inp.min = 0;
+      inp.max = c.max;
+      inp.value = v;
+      inp.readOnly = !editing;          // 平时只读：点一下是「用」
+
+      inp.addEventListener('click', function () {
+        if (editing) return;            // 编辑模式下点进去改值
+        setVal(c.k, num(inp.value), true);
+        syncPresets();
+      });
+      inp.addEventListener('input', function () {
+        if (!editing) return;
+        var raw = inp.value.trim();
+        if (raw === '') return;
+        S.pre[c.k][idx] = clamp(Math.round(num(raw)), 0, c.max);
+        save();
+      });
+      inp.addEventListener('blur', function () {
+        if (!editing || inp.__dead) return;
+        if (inp.value.trim() === '') {
+          inp.__dead = true;
+          S.pre[c.k].splice(idx, 1);
+          renderPresets();
+          syncPresets();
+          save();
+          toast('预设已删掉');
+          return;
+        }
+        S.pre[c.k][idx] = clamp(Math.round(num(inp.value)), 0, c.max);
+        inp.value = S.pre[c.k][idx];
+        save();
+      });
+
+      box.appendChild(inp);
+    });
+
+    var add = document.createElement('button');
+    add.className = 'padd';
+    add.type = 'button';
+    add.textContent = '＋';
+    add.addEventListener('click', function () {
+      if (S.pre[c.k].length >= 10) { toast('预设最多 10 个'); return; }
+      S.pre[c.k].push(Math.round(num(S[c.k])));
+      renderPresets();
+      syncPresets();
+      save();
+      var list = elRefs[c.k].chips.querySelectorAll('.pchip');
+      var last = list[list.length - 1];
+      if (last && elRefs[c.k].editing) { last.focus(); try { last.select(); } catch (e) { } }
+    });
+    box.appendChild(add);
+
+    var ed = document.createElement('button');
+    ed.className = 'peditbtn' + (editing ? ' on' : '');
+    ed.type = 'button';
+    ed.textContent = editing ? '完成' : '编辑';
+    ed.addEventListener('click', function () {
+      ref.editing = !ref.editing;
+      renderPresets();
+      syncPresets();
+      if (ref.editing) toast('点数字改值，清空就删');
+    });
+    box.appendChild(ed);
+  });
+}
+/* 当前值等于哪个预设，哪个就亮 */
+function syncPresets() {
+  CTRLS.forEach(function (c) {
+    var box = elRefs[c.k].chips;
+    var v = num(S[c.k]);
+    Array.prototype.forEach.call(box.children, function (b) {
+      if (!b.classList || !b.classList.contains('pchip')) return;
+      if (document.activeElement === b) return;
+      b.classList.toggle('on', num(b.value) === v);
+    });
+  });
+}
+
+/* ---------------- 改值 ---------------- */
+function setVal(k, v, fromUser) {
+  v = clamp(v, 0, ctrlOf(k).max);
+  S[k] = Math.round(v * 10) / 10;
+  if (k === 'gear' && fromUser) {
+    // 手调装备护甲后，勾选不再代表这个数
+    if (Object.keys(S.picked).length) { S.picked = {}; }
+  }
+  update();
+  save();
+}
+
+function ctrlOf(k) {
+  for (var i = 0; i < CTRLS.length; i++) if (CTRLS[i].k === k) return CTRLS[i];
+  return { k:k, max:9999, step:1, unit:'' };
+}
+
+function syncControls() {
+  CTRLS.forEach(function (c) {
+    var ref = elRefs[c.k];
+    if (!ref) return;
+    var v = num(S[c.k]);
+    if (document.activeElement !== ref.input) ref.input.value = v;
+    if (document.activeElement !== ref.slider) ref.slider.value = v;
+    ref.slider.style.setProperty('--p', (v / c.max * 100) + '%');
+  });
+  syncPresets();
+}
+
+/* ---------------- 固定（锁） ---------------- */
+/* ---------------- 固定：护甲点 / 穿透线 分开钉 ---------------- */
+/* 色相均分，同类之间保证不撞色 */
+function colA(i) { return 'hsl(' + ((172 + i * 47) % 360) + ',72%,64%)'; }
+function colP(i) { return 'hsl(' + ((338 + i * 47) % 360) + ',80%,68%)'; }
+function pinCount() { return S.pinA.length + S.pinP.length + (S.baseLine.on ? 1 : 0) + 1; }
+
+function renderPinList() {
+  var n = pinCount();
+  $('#pinTitle').textContent = '固定 ' + n;
+  $('#pinBar').classList.toggle('open', !!(n && S.pinOpen));
+  $('#lgPin').classList.toggle('off', n === 0);
+
+  var ov = $('#btnOverview');
+  ov.classList.toggle('on', S.overview);
+  ov.textContent = S.overview ? '总览中' : '总览';
+
+  var list = $('#pinList');
+  list.innerHTML = '';
+  list.appendChild(pinRow('c', -1, S.curLine));
+  if (S.baseLine.on) list.appendChild(pinRow('b', -1, S.baseLine));
+  S.pinA.forEach(function (p, i) { list.appendChild(pinRow('a', i, p)); });
+  S.pinP.forEach(function (p, i) { list.appendChild(pinRow('p', i, p)); });
+  if (!S.baseLine.on) {
+    var add0 = document.createElement('button');
+    add0.className = 'pinadd';
+    add0.type = 'button';
+    add0.style.cssText = 'width:100%;margin-top:4px;border-style:dashed';
+    add0.textContent = '＋ 0 穿基准线';
+    add0.addEventListener('click', function () {
+      S.baseLine.on = true;
+      update(); save();
+    });
+    list.appendChild(add0);
+  }
+}
+
+function pinRow(type, i, p) {
+  var col = type === 'a' ? colA(i) : (type === 'b' ? '#cfd6e4' : (type === 'c' ? '#f4cb74' : colP(i)));
+  var hot = !S.overview && (type === 'a' ? S.hlA === i : (type === 'b' ? S.hlB : (type === 'c' ? false : S.hlP === i)));
+  var row = document.createElement('div');
+  row.className = 'pinrow' + (p.on ? '' : ' off') + (hot ? ' hl' : '');
+  row.style.setProperty('--c', col);
+
+  var mark = document.createElement('span');
+  mark.className = type === 'a' ? 'dot' : 'line';
+
+  var txt = document.createElement('span');
+  txt.className = 'txt';
+  if (type === 'a') {
+    var v = mitigation(effArmor(num(p.v), num(S.flat), clamp(num(S.pct), 0, 100) / 100));
+    txt.innerHTML = '<i>总护甲</i> ' + fmt0(p.v) + ' · <b>' + (v * 100).toFixed(1) + '%</b>';
+  } else if (type === 'c') {
+    var vc = mitigation(effArmor(totalArmor(), num(S.flat), clamp(num(S.pct), 0, 100) / 100));
+    txt.innerHTML = '<i>当前</i> ' + fmt0(totalArmor()) + ' · <b>' + (vc * 100).toFixed(1) + '%</b>';
+  } else if (type === 'b') {
+    txt.innerHTML = '<i>基准</i> 0 穿（护甲不打折）';
+  } else {
+    var pen = [];
+    if (num(p.flat) > 0) pen.push(fmt0(p.flat));
+    if (num(p.pct) > 0) pen.push(fmt0(p.pct) + '%');
+    txt.innerHTML = '<i>穿透</i> ' + (pen.length ? pen.join('+') : '无穿');
+  }
+
+  /* 线隐藏：连数值一起没 */
+  var eye = document.createElement('button');
+  eye.className = 'eyebtn' + (p.on ? ' on' : '');
+  eye.type = 'button';
+  eye.title = p.on ? '这条线不画' : '画出来';
+  eye.setAttribute('aria-label', p.on ? '隐藏线' : '显示线');
+  eye.innerHTML = p.on
+    ? '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.4 8s2.5-4.4 6.6-4.4S14.6 8 14.6 8 12.1 12.4 8 12.4 1.4 8 1.4 8Z"/><circle cx="8" cy="8" r="1.9"/></svg>'
+    : '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 5.4C4.2 3.9 6 3.1 8 3.1c4.1 0 6.6 4.9 6.6 4.9a13 13 0 0 1-2.2 2.7"/><path d="M9.6 12c-.5.1-1 .1-1.6.1-4.1 0-6.6-4.1-6.6-4.1a13 13 0 0 1 1.7-2.2"/><path d="M2.6 2.6l10.8 10.8"/></svg>';
+  eye.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    p.on = !p.on;
+    if (!p.on) {
+      if (type === 'a' && S.hlA === i) S.hlA = null;
+      if (type === 'p' && S.hlP === i) S.hlP = null;
+      if (type === 'b') S.hlB = false;
+    }
+    update();
+    save();
+  });
+
+  /* 数隐藏：线还在，数字不标 */
+  var numBtn = document.createElement('button');
+  numBtn.className = 'numbtn' + (p.num ? ' on' : '');
+  numBtn.type = 'button';
+  numBtn.textContent = '数';
+  numBtn.title = p.num ? '不标数值' : '标出数值';
+  numBtn.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    p.num = !p.num;
+    update();
+    save();
+  });
+
+  var del = document.createElement('button');
+  del.className = 'delbtn';
+  del.type = 'button';
+  del.textContent = '×';
+  del.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    if (type === 'b') {
+      S.baseLine.on = false;
+      S.hlB = false;
+      update();
+      save();
+      return;
+    }
+    if (type === 'a') S.pinA.splice(i, 1); else S.pinP.splice(i, 1);
+    if (type === 'a' && S.hlA === i) S.hlA = null;
+    if (type === 'p' && S.hlP === i) S.hlP = null;
+    if (type === 'a' && S.hlA > i) S.hlA--;
+    if (type === 'p' && S.hlP > i) S.hlP--;
+    update();
+    save();
+  });
+
+  row.appendChild(mark);
+  row.appendChild(txt);
+  row.appendChild(eye);
+  row.appendChild(numBtn);
+  row.appendChild(del);
+
+  /* 点整行 = 高亮它（护甲和穿透各自独立，可以同时亮）
+     如果是从总览点进来的，全部取消后回到总览 */
+  row.addEventListener('click', function () {
+    if (type === 'c') return;
+    var wasHot = (type === 'a') ? (S.hlA === i) : (type === 'b' ? S.hlB : (S.hlP === i));
+    if (S.overview) {
+      /* 总览里点任何一行：先退出总览，直接切到它 */
+      S.backToOverview = true;
+      S.overview = false;
+      toast('已切到这一条 · 再点一下回总览');
+      S.hlA = null; S.hlP = null; S.hlB = false;
+      if (type === 'a') S.hlA = i;
+      else if (type === 'b') S.hlB = true;
+      else S.hlP = i;
+      renderPinList();
+      update();
+      save();
+      return;
+    }
+    if (!wasHot) {
+      if (type === 'a') S.hlA = i;
+      else if (type === 'b') S.hlB = true;
+      else S.hlP = i;
+    } else {
+      if (type === 'a') S.hlA = null;
+      else if (type === 'b') S.hlB = false;
+      else S.hlP = null;
+      if (S.hlA === null && S.hlP === null && !S.hlB && S.backToOverview) {
+        S.overview = true;
+        S.backToOverview = false;
+      }
+    }
+    renderPinList();
+    update();
+    save();
+  });
+
+  return row;
+}
+
+function addPinA() {
+  if (S.pinA.length >= 6) { toast('护甲点最多 6 个'); return; }
+  S.pinA.push({ v: Math.round(totalArmor()), on: true, num: true });
+  S.pinOpen = true;
+  update();
+  save();
+  toast('已钉住总护甲 ' + S.pinA[S.pinA.length - 1].v
+    + '（基础 ' + fmt0(num(S.base)) + ' + 装备 ' + fmt0(num(S.gear)) + '）');
+}
+
+function addPinP() {
+  if (S.pinP.length >= 6) { toast('穿透线最多 6 条'); return; }
+  S.pinP.push({ pct: Math.round(num(S.pct)), flat: num(S.flat), on: true, num: true });
+  S.pinOpen = true;
+  update();
+  save();
+  toast('已钉住穿透线');
+}
+
+var LABEL_MODES = [
+  { k: 'both', name: '都显示', tip: '图上每条竖线都标，右边再排一列' },
+  { k: 'side', name: '只侧栏', tip: '图上不压字，数值全排在右边' },
+  { k: 'min', name: '仅当前', tip: '图上只留一个数，右边照样列出来' }
+];
+
+function syncLabelBtn() {
+  var btn = $('#btnLabel');
+  if (!btn) return;
+  var ok = false;
+  for (var z = 0; z < LABEL_MODES.length; z++) {
+    if (LABEL_MODES[z].k === S.labelMode) ok = true;
+  }
+  if (!ok) S.labelMode = 'both';
+  for (var i = 0; i < LABEL_MODES.length; i++) {
+    if (LABEL_MODES[i].k === S.labelMode) { btn.textContent = LABEL_MODES[i].name; break; }
+  }
+  btn.classList.toggle('on', S.labelMode !== 'both');
+}
+
+function cycleLabelMode() {
+  var idx = 0;
+  for (var i = 0; i < LABEL_MODES.length; i++) if (LABEL_MODES[i].k === S.labelMode) idx = i;
+  var next = LABEL_MODES[(idx + 1) % LABEL_MODES.length];
+  S.labelMode = next.k;
+  syncLabelBtn();
+  update();
+  save();
+  toast(next.name + '：' + next.tip);
+}
+/* ---------------- 横屏放大看 ---------------- */
+var zoomHome = null, zoomNext = null;
+
+function toggleZoom() {
+  var cv = $('#cv');
+  var wrap = $('#zoomWrap');
+  var inner = $('#zoomInner');
+  if (!S.zoomed) {
+    zoomHome = cv.parentNode;
+    zoomNext = cv.nextSibling;
+    S.zoomed = true;
+    wrap.classList.add('on');
+    document.getElementById('zCanvasSlot').appendChild(cv);
+    fillZoomLegend();
+    requestAnimationFrame(function () { drawChart(); });
+  } else {
+    S.zoomed = false;
+    wrap.classList.remove('on');
+    if (zoomHome) {
+      if (zoomNext && zoomNext.parentNode === zoomHome) zoomHome.insertBefore(cv, zoomNext);
+      else zoomHome.appendChild(cv);
+    }
+    requestAnimationFrame(function () { drawChart(); });
+  }
+  save();
+}
+/* 放大模式底部：每种颜色对应的穿透 */
+function fillZoomLegend() {
+  var box = document.getElementById('zoomLegend');
+  if (!box) return;
+  box.innerHTML = '';
+  function row(color, text) {
+    var s = document.createElement('span');
+    var i = document.createElement('i');
+    i.style.background = color;
+    s.appendChild(i);
+    s.appendChild(document.createTextNode(text));
+    box.appendChild(s);
+  }
+  if (S.baseLine.on) row('#cfd6e4', '0 穿基准');
+  if (S.curLine.on) row('#f4cb74', '当前 穿透 ' + penText(num(S.flat), num(S.pct)));
+  S.pinP.forEach(function (p, i) {
+    if (!p.on) return;
+    row(colP(i), penText(num(p.flat), num(p.pct)));
+  });
+}
+
+function penText(flat, pct) {
+  var s = [];
+  if (flat > 0) s.push(fmt0(flat));
+  if (pct > 0) s.push(fmt0(pct) + '%');
+  return s.length ? s.join('+') : '无穿透';
+}
+function toggleOverview() {
+  S.overview = !S.overview;
+  S.backToOverview = false;
+  update();
+  save();
+}
+/* ---------------- 结论 ---------------- */
+function renderConclusion() {
+  var mul = 1 - mitigation(currentEff());
+  var hp = num(S.hp);
+  $('#rEhp').textContent = (hp > 0 && mul > 0.05) ? fmt0(hp / mul) : '—';
+
+  var t = clamp(num(S.target), 5, 90) / 100;
+  $('#tgtVal').textContent = Math.round(t * 100) + '%';
+  var tgEl = $('#inTgt');
+  if (tgEl) {
+    if (document.activeElement !== tgEl) tgEl.value = Math.round(t * 100);
+    tgEl.style.setProperty('--p', ((t * 100 - 5) / 85 * 100) + '%');
+  }
+
+  var pct = clamp(num(S.pct), 0, 100) / 100;
+  var flat = num(S.flat);
+  var needEff = K * t / (1 - t);                    // 穿透后要多少护甲
+  var needTotal = pct >= 0.995 ? null : needEff / (1 - pct) + flat;
+  var have = totalArmor();
+  var out = $('#tgtOut');
+
+  if (needTotal === null) {
+    out.innerHTML = '百分比穿透已经拉满，护甲挡不住，只能靠血量和回复。';
+    return;
+  }
+  var diff = needTotal - have;
+  var head = '要减伤 <em>' + Math.round(t * 100) + '%</em>，';
+  var mid = pct > 0.001 || flat > 0
+    ? '总护甲得到 <em>' + fmt0(needTotal) + '</em>（被穿透后剩 ' + fmt0(needEff) + '）。'
+    : '护甲得到 <em>' + fmt0(needTotal) + '</em>。';
+  var tail = diff > 0
+    ? '你现在 ' + fmt0(have) + '，还差 <em>' + fmt0(diff) + '</em> 点。'
+    : '你现在 ' + fmt0(have) + '，已经够了，多出 <em>' + fmt0(-diff) + '</em> 点。';
+  out.innerHTML = head + mid + tail;
+}
+
+/* ---------------- 主更新 ---------------- */
+/* 高亮下标可能因为删项/旧数据而对不上，先校一遍，不然会一个字都不标 */
+function fixHl() {
+  if (S.hlA !== null && !S.pinA[S.hlA]) S.hlA = null;
+  if (S.hlP !== null && !S.pinP[S.hlP]) S.hlP = null;
+  if (S.hlB && !S.baseLine.on) S.hlB = false;
+  if (S.hlA === null && S.hlP === null && !S.hlB && S.backToOverview) {
+    S.overview = true;
+    S.backToOverview = false;
+  }
+}
+
+function update() {
+  fixHl();
+  var T = totalArmor();
+  var A = currentEff();
+
+  /* 选中了某个固定护甲点：上面那几个大数就按它算 */
+  var pinView = (!S.overview && S.hlA !== null && S.pinA[S.hlA] && S.pinA[S.hlA].on)
+    ? S.pinA[S.hlA] : null;
+  var viewT = pinView ? num(pinView.v) : T;
+  /* 选中了某条穿透线：上面的大数也按那条线的穿透来算 */
+  var usePct = num(S.pct);
+  var useFlat = num(S.flat);
+  var pinPen = (!S.overview && S.hlP !== null && S.pinP[S.hlP] && S.pinP[S.hlP].on)
+    ? S.pinP[S.hlP] : null;
+  if (pinPen) {
+    usePct = num(pinPen.pct);
+    useFlat = num(pinPen.flat);
+  }
+  var viewA = effArmor(viewT, useFlat, clamp(usePct, 0, 100) / 100);
+  var r = mitigation(viewA);
+  var mul = 1 - r;
+
+  var pctEl = $('#rPct');
+  pctEl.textContent = (r * 100).toFixed(1) + '%';
+  pctEl.className = r < 0 ? 'neg' : '';
+  $('#rTotal').textContent = fmt0(viewT);
+  $('#rEff').textContent = fmt0(viewA);
+  $('#rMul').textContent = mul.toFixed(3) + '×';
+  var bl = $('#bigLabel');
+  if (bl) {
+    var bits = [];
+    if (pinView) bits.push('固定 ' + fmt0(viewT));
+    if (pinPen) bits.push('穿 ' + (num(pinPen.flat) > 0 ? fmt0(num(pinPen.flat)) + '+' : '') + fmt0(num(pinPen.pct)) + '%');
+    bl.textContent = bits.length ? ('物理免伤 · ' + bits.join(' · ')) : '物理免伤';
+  }
+
+  syncControls();
+  renderPinList();
+  renderConclusion();
+  drawChart();
+}
+
+/* ---------------- 曲线 ---------------- */
+function drawChart() {
+  var cv = $('#cv');
+  if (!cv) return;
+  var w = cv.clientWidth, h = cv.clientHeight;
+  if (w < 20 || h < 20) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  var g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+
+  var T = totalArmor();
+  var xMax = Math.max(2000, Math.ceil(T * 1.08 / 200) * 200);
+  chartXMax = xMax;
+  var sideMode = true;   /* 右边那一列一直在 */
+  var padL = 38, padR = sideMode ? 78 : 12, padT = 8, padB = 20;
+  var X0 = padL, X1 = w - padR, Y0 = h - padB, Y1 = padT;
+
+  var pct = clamp(num(S.pct), 0, 100) / 100;
+  var flat = num(S.flat);
+  var overview = !!S.overview;
+  var hlA = overview ? null : S.hlA;
+  var hlP = overview ? null : S.hlP;
+  var curHot = !overview && hlA === null && hlP === null && !S.hlB;
+
+  var N = 200, A = [], B = [], lo = 0, hi = 1;
+  for (var i = 0; i <= N; i++) {
+    var x = xMax * i / N;
+    var v1 = mitigation(x);
+    var v2 = mitigation(effArmor(x, flat, pct));
+    A.push([x, v1]);
+    B.push([x, v2]);
+    if (v1 < lo) lo = v1;
+    if (v2 < lo) lo = v2;
+    if (v1 > hi) hi = v1;
+    if (v2 > hi) hi = v2;
+  }
+
+  /* 钉住的穿透线 */
+  var pinCurves = S.pinP.map(function (p) {
+    if (!p.on) return null;
+    var pp = clamp(num(p.pct), 0, 100) / 100;
+    var pf = num(p.flat);
+    var arr = [];
+    for (var q = 0; q <= N; q++) {
+      var xq = xMax * q / N;
+      var vq = mitigation(effArmor(xq, pf, pp));
+      arr.push([xq, vq]);
+      if (vq < lo) lo = vq;
+      if (vq > hi) hi = vq;
+    }
+    return arr;
+  });
+
+  var step = 0.25;
+  var yMin = Math.max(-0.5, Math.floor(Math.min(0, lo) / step) * step);
+  var yMax = Math.ceil(Math.max(1, hi) / step) * step;
+  if (yMax - yMin < step * 2) yMax = yMin + step * 2;
+
+  function PX(x) { return X0 + (x / xMax) * (X1 - X0); }
+  function PY(v) { return Y0 - ((v - yMin) / (yMax - yMin)) * (Y0 - Y1); }
+
+  /* 主竖线：预览 > 高亮的护甲点 > 当前 */
+  var mainX = null;
+  if (previewX !== null) {
+    mainX = clamp(previewX, 0, xMax);
+  } else if (hlA !== null && S.pinA[hlA] && S.pinA[hlA].on) {
+    mainX = clamp(num(S.pinA[hlA].v), 0, xMax);
+  }
+  if (mainX === null) mainX = clamp(T, 0, xMax);
+  /* 数值只跟着焦点走：手指拖动 > 高亮的护甲点 > 当前护甲。
+     钉住的其他护甲点只画竖线和小点，不标数，免得一堆死数字糊在图上 */
+  /* 只有高亮「护甲点 / 基准线」才收窄标注；单高亮一条穿透线照样每条竖线都标 */
+  var anyHot = (!overview && (hlA !== null || S.hlB));
+  function wantCross(xv) {
+    /* 拖动 / 高亮了某一条：只标那个，别的让位；其余情况每条竖线都标 */
+    if (previewX !== null || anyHot) return Math.abs(xv - mainX) < 0.5;
+    return true;
+  }
+  /* 跨竖线共用一份摆放记录，免得两条线的标签压在一起 */
+  var crossLabels = [];
+
+  /* 两条竖线挨太近时，右边那条把数字画到左侧，免得叠在一起 */
+  var nearXs = [];
+  if (S.curLine.on) nearXs.push(clamp(T, 0, xMax));
+  if (previewX !== null) nearXs.push(clamp(previewX, 0, xMax));
+  S.pinA.forEach(function (pp) { if (pp.on) nearXs.push(clamp(num(pp.v), 0, xMax)); });
+  nearXs.sort(function (a, b) { return a - b; });
+  var flipLeft = {};
+  for (var ni = 1; ni < nearXs.length; ni++) {
+    var pxGap = (nearXs[ni] - nearXs[ni - 1]) / xMax * (X1 - X0);
+    if (pxGap < 74) flipLeft[Math.round(nearXs[ni - 1])] = true;
+  }
+  /* 同一个 x 只标一次：预览 > 当前护甲 > 钉住的护甲点 */
+  var claimed = {};
+  var pkey = (previewX !== null) ? Math.round(clamp(previewX, 0, xMax)) : -1;
+  if (pkey >= 0) claimed[pkey] = 'p';
+  var tkey = Math.round(clamp(T, 0, xMax));
+  if (S.curLine.on && claimed[tkey] === undefined) claimed[tkey] = 'cur';
+  S.pinA.forEach(function (pp, pi) {
+    if (!pp.on) return;
+    var k = Math.round(clamp(num(pp.v), 0, xMax));
+    if (claimed[k] === undefined) claimed[k] = 'a' + pi;
+  });
+
+  /* 某个护甲值上，所有曲线各自的免伤 */
+  function curvesAt(x) {
+    var rows = [];
+    if (S.baseLine.on) rows.push({ v: mitigation(x), c: '#cfd6e4', kind: 'base', idx: -1, num: S.baseLine.num !== false });
+    rows.push({ v: mitigation(effArmor(x, flat, pct)), c: '#f4cb74', kind: 'cur', idx: -1, num: true });
+    for (var pi = 0; pi < S.pinP.length; pi++) {
+      var pp = S.pinP[pi];
+      if (!pp.on) continue;
+      rows.push({
+        v: mitigation(effArmor(x, num(pp.flat), clamp(num(pp.pct), 0, 100) / 100)),
+        c: colP(pi), kind: 'pin', idx: pi, num: pp.num !== false
+      });
+    }
+    rows.sort(function (a, b) { return b.v - a.v; });
+    var out = [];
+    for (var i2 = 0; i2 < rows.length; i2++) {
+      var r2 = rows[i2];
+      var hit = -1;
+      for (var j = 0; j < out.length; j++) {
+        if (Math.abs(out[j].v - r2.v) < 0.0005) { hit = j; break; }
+      }
+      if (hit < 0) { out.push(r2); continue; }
+      /* 数值撞上了：只留一条，优先级 hot 的穿透线 > 穿透线 > 基准 > 当前 */
+      var rank = function (r) {
+        if (r.kind === 'pin') return (hlP === r.idx) ? 3 : 2;
+        if (r.kind === 'base') return 1;
+        return 0;
+      };
+      if (rank(r2) > rank(out[hit])) out[hit] = r2;
+    }
+    return out;
+  }
+
+  /* 图上的标注：自己关了「数」的跳过。
+     右边那一列不受影响（keepAll=true），那一列永远是全的 */
+  function labelRows(rows, keepAll) {
+    var res = [];
+    for (var i5 = 0; i5 < rows.length; i5++) {
+      var r5 = rows[i5];
+      if (!keepAll) {
+        if (r5.kind === 'pin' && r5.num === false) continue;
+        if (r5.kind === 'base' && S.baseLine.num === false) continue;
+      }
+      res.push(r5);
+    }
+    return res;
+  }
+
+  /* 竖线穿过的每条曲线：画点，数字怎么显示看设置 */
+  function drawCross(px, x, skipCur) {
+    var rows = curvesAt(x);
+    /* 护甲点和穿透线同时高亮时，它们的交叉点要单独亮出来 */
+    var crossX = (hlA !== null && hlP !== null && S.pinA[hlA] && S.pinA[hlA].on)
+      ? clamp(num(S.pinA[hlA].v), 0, xMax) : null;
+    var atCross = (crossX !== null && Math.abs(x - crossX) < 0.5);
+    var i3, r, y;
+
+    /* 交点小圆，三种模式都画 */
+    for (i3 = 0; i3 < rows.length; i3++) {
+      r = rows[i3];
+      if (skipCur && r.kind === 'cur') continue;
+      y = PY(r.v);
+      var isX = (atCross && r.kind === 'pin' && r.idx === hlP);
+      if (isX) {
+        g.beginPath();
+        g.arc(px, y, 10, 0, Math.PI * 2);
+        g.fillStyle = r.c;
+        g.globalAlpha = 0.22;
+        g.fill();
+        g.globalAlpha = 1;
+      }
+      g.beginPath();
+      g.arc(px, y, isX ? 5.4 : (sideMode ? 2.8 : 3.2), 0, Math.PI * 2);
+      g.fillStyle = r.c;
+      g.fill();
+      g.strokeStyle = 'rgba(12,16,22,.9)';
+      g.lineWidth = isX ? 1.8 : 1.2;
+      g.stroke();
+    }
+
+    var lrows = labelRows(rows);
+    if (!lrows.length) return;
+
+    var isMain = Math.abs(x - mainX) < 0.5;
+
+    /* 只侧栏：图上不压字，只排右边 */
+    if (S.labelMode === 'side') {
+      if (isMain) drawLabelList(labelRows(rows, true), false, x);
+      return;
+    }
+
+    /* 仅当前：图上只留一个数，右边照样列出来 */
+    if (S.labelMode === 'min') {
+      if (!skipCur) {
+        var one = null;
+        for (i3 = 0; i3 < lrows.length; i3++) {
+          if (lrows[i3].kind === 'cur') { one = lrows[i3]; break; }
+        }
+        if (!one) one = lrows[0];
+        if (one) drawTag(px, PY(one.v), (one.v * 100).toFixed(1) + '%', one.c);
+      }
+      if (isMain) drawLabelList(labelRows(rows, true), false, x);
+      return;
+    }
+
+    /* 图内标注（都显示） */
+    g.font = '600 10px system-ui, sans-serif';
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    var right = (px + 52 < X1) && !flipLeft[Math.round(x)];
+    var tx = right ? px + 11 : px - 11;
+    var placed = crossLabels;
+
+    for (i3 = 0; i3 < lrows.length; i3++) {
+      r = lrows[i3];
+      if (skipCur && r.kind === 'cur') continue;
+      y = PY(r.v);
+
+      var ty = y;
+      var guard = 0;
+      while (guard++ < 12) {
+        var hit = -1;
+        for (var k = 0; k < placed.length; k++) {
+          if (Math.abs(placed[k].x - tx) < 48 && Math.abs(ty - placed[k].y) < 12) { hit = k; break; }
+        }
+        if (hit < 0) break;
+        ty = placed[hit].y + 12;
+      }
+      ty = clamp(ty, Y1 + 8, Y0 - 7);
+      placed.push({ x: tx, y: ty });
+
+      var t = (r.v * 100).toFixed(1) + '%';
+      var tw = g.measureText(t).width + 7;
+      var bx = right ? tx - 4 : tx - tw + 4;
+      var isX2 = (atCross && r.kind === 'pin' && r.idx === hlP);
+
+      g.fillStyle = isX2 ? 'rgba(18,24,34,.96)' : 'rgba(11,15,21,.78)';
+      if (isX2) {
+        g.shadowColor = r.c;
+        g.shadowBlur = 10;
+      }
+      roundRect(g, bx, ty - 7, tw, 14, 4);
+      g.fill();
+      if (isX2) {
+        g.shadowBlur = 0;
+        g.strokeStyle = r.c;
+        g.lineWidth = 1.4;
+        roundRect(g, bx, ty - 7, tw, 14, 4);
+        g.stroke();
+      }
+
+      if (Math.abs(ty - y) > 1.5) {
+        g.strokeStyle = 'rgba(255,255,255,.22)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(px + (right ? 4 : -4), y);
+        g.lineTo(right ? bx - 1 : bx + tw + 1, ty);
+        g.stroke();
+      }
+
+      g.fillStyle = r.c;
+      g.textAlign = right ? 'left' : 'right';
+      g.fillText(t, tx, ty);
+      g.textAlign = 'left';
+    }
+
+    /* 都显示：右边再排一列（只给主竖线排，免得两条竖线叠两列） */
+    if (Math.abs(x - mainX) < 0.5) drawLabelList(labelRows(rows, true), false, x);
+  }
+
+  /* 单个数值小标 */
+  function drawTag(px, y, text, color) {
+    g.font = '600 10.5px system-ui, sans-serif';
+    g.textBaseline = 'middle';
+    var tw = g.measureText(text).width + 12;
+    var lx = clamp(px, X0 + tw / 2, X1 - tw / 2);
+    var ly = clamp(y - 18, Y1 + 9, Y0 - 9);
+    g.fillStyle = 'rgba(11,15,21,.86)';
+    g.strokeStyle = color;
+    g.lineWidth = 1;
+    roundRect(g, lx - tw / 2, ly - 8, tw, 16, 5);
+    g.fill(); g.stroke();
+    g.fillStyle = color;
+    g.textAlign = 'center';
+    g.fillText(text, lx, ly);
+    g.textAlign = 'left';
+  }
+
+  /* 右侧数值栏：不动曲线，从上往下排 */
+  function drawLabelList(rows, skipCur, x) {
+    var lx = X1 + 9;
+    var y = Y1 + 8;
+    g.font = '600 10px system-ui, sans-serif';
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+
+    g.fillStyle = 'rgba(255,255,255,.45)';
+    g.fillText(fmt0(Math.round(x)) + ' 护甲', lx, y);
+    y += 14;
+
+    g.strokeStyle = 'rgba(255,255,255,.10)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(lx - 4, y - 8); g.lineTo(X1 + padR - 6, y - 8); g.stroke();
+
+    for (var i4 = 0; i4 < rows.length; i4++) {
+      var r = rows[i4];
+      if (skipCur && r.kind === 'cur') continue;
+      g.fillStyle = r.c;
+      roundRect(g, lx, y - 2.5, 9, 5, 2.5);
+      g.fill();
+      g.fillStyle = r.c;
+      g.fillText((r.v * 100).toFixed(1) + '%', lx + 13, y);
+      y += 15;
+    }
+  }
+  /* 网格 */
+  g.font = '10px system-ui, sans-serif';
+  g.textBaseline = 'middle';
+  for (var v = yMin; v <= yMax + 1e-9; v += step) {
+    var y = PY(v);
+    g.strokeStyle = 'rgba(255,255,255,.055)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X0, y); g.lineTo(X1, y); g.stroke();
+    g.fillStyle = '#5f677a';
+    g.textAlign = 'right';
+    g.fillText(Math.round(v * 100) + '%', X0 - 6, y);
+  }
+  g.textAlign = 'center';
+  var ticks = 4;
+  for (var k2 = 0; k2 <= ticks; k2++) {
+    var xv = xMax * k2 / ticks;
+    var xp = PX(xv);
+    g.strokeStyle = 'rgba(255,255,255,.04)';
+    g.beginPath(); g.moveTo(xp, Y1); g.lineTo(xp, Y0); g.stroke();
+    g.fillStyle = '#5f677a';
+    g.fillText(String(Math.round(xv)), clamp(xp, X0 + 10, X1 - 10), Y0 + 12);
+  }
+
+  var zeroY = PY(clamp(0, yMin, yMax));
+  g.strokeStyle = 'rgba(255,255,255,.16)';
+  g.beginPath(); g.moveTo(X0, zeroY); g.lineTo(X1, zeroY); g.stroke();
+
+  /* 首次使用提示：拖过一次就不再显示 */
+  if (!S.touched) {
+    g.font = '10px system-ui, sans-serif';
+    g.textAlign = 'right';
+    g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(255,255,255,.26)';
+    g.fillText('⟷ 按住曲线左右拖动可调护甲', X1 - 2, Y1 + 10);
+  }
+
+  /* 当前曲线只有被高亮时才铺底色 */
+  if (curHot) {
+    g.save();
+    g.beginPath();
+    g.rect(X0, Y1 - 2, X1 - X0, Y0 - Y1 + 4);
+    g.clip();
+    g.beginPath();
+    g.moveTo(PX(B[0][0]), zeroY);
+    for (var m = 0; m < B.length; m++) g.lineTo(PX(B[m][0]), PY(B[m][1]));
+    g.lineTo(PX(B[B.length - 1][0]), zeroY);
+    g.closePath();
+    var grad = g.createLinearGradient(0, Y1, 0, Y0);
+    grad.addColorStop(0, 'rgba(244,203,116,.26)');
+    grad.addColorStop(1, 'rgba(244,203,116,0)');
+    g.fillStyle = grad;
+    g.fill();
+    g.restore();
+  }
+
+  /* 0 穿基准线 */
+  if (S.baseLine.on) {
+    var bHot = (!overview && S.hlB);
+    g.beginPath();
+    for (var a1 = 0; a1 < A.length; a1++) {
+      var px = PX(A[a1][0]), py = PY(A[a1][1]);
+      if (a1) g.lineTo(px, py); else g.moveTo(px, py);
+    }
+    if (bHot) {
+      g.strokeStyle = '#cfd6e4';
+      g.globalAlpha = 0.16;
+      g.lineWidth = 9;
+      g.stroke();
+      g.beginPath();
+      for (var a2 = 0; a2 < A.length; a2++) {
+        var px2b = PX(A[a2][0]), py2b = PY(A[a2][1]);
+        if (a2) g.lineTo(px2b, py2b); else g.moveTo(px2b, py2b);
+      }
+      g.globalAlpha = 1;
+      g.lineWidth = 2.6;
+      g.stroke();
+    } else {
+      g.strokeStyle = overview ? 'rgba(207,214,228,.75)' : 'rgba(207,214,228,.42)';
+      g.globalAlpha = 1;
+      g.lineWidth = overview ? 1.8 : 1.4;
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  /* 钉住的穿透线 */
+  pinCurves.forEach(function (arr, i) {
+    if (!arr) return;
+    var on = (!overview && hlP === i);
+    var color = colP(i);
+    var path = function () {
+      g.beginPath();
+      for (var p1 = 0; p1 < arr.length; p1++) {
+        var ppx = PX(arr[p1][0]), ppy = PY(arr[p1][1]);
+        if (p1) g.lineTo(ppx, ppy); else g.moveTo(ppx, ppy);
+      }
+    };
+    if (on) {
+      path();
+      g.strokeStyle = color;
+      g.globalAlpha = 0.16;
+      g.lineWidth = 9;
+      g.stroke();
+      path();
+      g.globalAlpha = 1;
+      g.lineWidth = 2.6;
+      g.stroke();
+    } else {
+      path();
+      g.strokeStyle = color;
+      g.globalAlpha = overview ? 0.95 : 0.3;
+      g.setLineDash(overview ? [] : [5, 4]);
+      g.lineWidth = overview ? 1.8 : 1.3;
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.globalAlpha = 1;
+  });
+
+  /* 当前曲线 */
+  g.beginPath();
+  for (var b1 = 0; b1 < B.length; b1++) {
+    var px2 = PX(B[b1][0]), py2 = PY(B[b1][1]);
+    if (b1) g.lineTo(px2, py2); else g.moveTo(px2, py2);
+  }
+  var lg = g.createLinearGradient(X0, 0, X1, 0);
+  lg.addColorStop(0, '#f7dca0');
+  lg.addColorStop(1, '#d9a13c');
+  g.lineJoin = 'round';
+  if (curHot || overview) {
+    g.strokeStyle = lg;
+    g.globalAlpha = overview ? 1 : 1;
+    g.lineWidth = overview ? 1.8 : 2.8;
+    g.stroke();
+  } else {
+    g.strokeStyle = 'rgba(244,203,116,.32)';
+    g.globalAlpha = 1;
+    g.lineWidth = 1.4;
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+
+  /* 当前点 */
+  var curX = clamp(T, 0, xMax);
+  var cx = PX(curX);
+  var vB = mitigation(effArmor(T, flat, pct));
+  var py3 = PY(vB);
+  var big = curHot;
+
+  /* 总览里不画这条竖线（它跟下面的护甲值绑着，看着碍眼） */
+  if (!overview && S.curLine.on) {
+    g.setLineDash([3, 4]);
+    g.strokeStyle = big ? 'rgba(255,255,255,.32)' : 'rgba(255,255,255,.24)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx, Y1); g.lineTo(cx, Y0); g.stroke();
+    g.setLineDash([]);
+  }
+
+  if (S.curLine.on) {
+    if (big) {
+      g.beginPath(); g.arc(cx, py3, 14, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(244,203,116,.15)'; g.fill();
+    }
+    g.beginPath(); g.arc(cx, py3, big ? 5.4 : 4, 0, Math.PI * 2);
+    g.fillStyle = '#f4cb74';
+    g.fill();
+    g.strokeStyle = 'rgba(20,24,32,.95)';
+    g.lineWidth = 1.6;
+    g.stroke();
+  }
+
+  /* 这条竖线穿过的每条曲线都标上值 */
+  if (S.curLine.on && wantCross(T) && claimed[tkey] === 'cur') drawCross(cx, T, big);
+
+  if (!overview && big && S.curLine.on) {
+    var label = (vB * 100).toFixed(1) + '%';
+    g.font = '600 11.5px system-ui, sans-serif';
+    var tw = g.measureText(label).width + 12;
+    var lx = clamp(cx, X0 + tw / 2, X1 - tw / 2);
+    var ly = clamp(py3 - 21, Y1 + 9, Y0 - 9);
+    g.fillStyle = 'rgba(244,203,116,.2)';
+    g.strokeStyle = 'rgba(244,203,116,.55)';
+    g.lineWidth = 1;
+    roundRect(g, lx - tw / 2, ly - 9, tw, 18, 6);
+    g.fill(); g.stroke();
+    g.fillStyle = '#ffe9b8';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(label, lx, ly);
+  }
+
+  /* 钉住的护甲点：x 钉死 */
+  S.pinA.forEach(function (p, i) {
+    if (!p.on) return;
+    var on = (!overview && hlA === i);
+    var col = colA(i);
+    var pa = clamp(num(p.v), 0, xMax);
+    var pax = PX(pa);
+    var pav = mitigation(effArmor(pa, flat, pct));
+    var pay = PY(pav);
+
+    if (!overview) {
+      g.setLineDash([4, 4]);
+      g.strokeStyle = col;
+      g.globalAlpha = on ? 0.85 : 0.2;
+      g.lineWidth = on ? 1.6 : 1.2;
+      g.beginPath(); g.moveTo(pax, Y1); g.lineTo(pax, Y0); g.stroke();
+      g.globalAlpha = 1;
+      g.setLineDash([]);
+    }
+
+    /* 只要这条竖线该显示数字，就标出来；否则只留一个小点 */
+    if (p.num !== false && wantCross(pa) && claimed[Math.round(pa)] === ('a' + i)) {
+      drawCross(pax, pa, false);
+    } else {
+      g.beginPath(); g.arc(pax, pay, on ? 5.4 : 4.2, 0, Math.PI * 2);
+      g.fillStyle = col;
+      g.fill();
+      g.strokeStyle = 'rgba(16,22,30,.95)';
+      g.lineWidth = 1.5;
+      g.stroke();
+    }
+
+  });
+
+  /* 拖动预览：不动任何数据，只看这个位置的百分比 */
+  if (previewX !== null) {
+    var qx = clamp(previewX, 0, xMax);
+    var qpx = PX(qx);
+
+    /* 拖动线画粗一点、亮一点，一眼能看见 */
+    g.strokeStyle = 'rgba(255,255,255,.14)';
+    g.lineWidth = 6;
+    g.beginPath(); g.moveTo(qpx, Y1); g.lineTo(qpx, Y0); g.stroke();
+
+    g.setLineDash([5, 4]);
+    g.strokeStyle = 'rgba(255,255,255,.85)';
+    g.lineWidth = 1.8;
+    g.beginPath(); g.moveTo(qpx, Y1); g.lineTo(qpx, Y0); g.stroke();
+    g.setLineDash([]);
+
+    /* 竖线顶端一个小三角，标出这是手指的位置 */
+    g.beginPath();
+    g.moveTo(qpx - 5, Y1);
+    g.lineTo(qpx + 5, Y1);
+    g.lineTo(qpx, Y1 + 7);
+    g.closePath();
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    g.fill();
+
+    if (wantCross(qx) && claimed[pkey] === 'p') drawCross(qpx, qx, false);
+
+    if (!sideMode) {
+      var qlab = fmt0(Math.round(qx)) + ' 护甲';
+      g.font = '600 10.5px system-ui, sans-serif';
+      var qtw = g.measureText(qlab).width + 12;
+      var qlx = clamp(qpx, X0 + qtw / 2, X1 - qtw / 2);
+      var qly = Y1 + 9;
+      g.fillStyle = 'rgba(30,36,48,.96)';
+      g.strokeStyle = 'rgba(255,255,255,.42)';
+      g.lineWidth = 1;
+      roundRect(g, qlx - qtw / 2, qly - 8, qtw, 16, 5);
+      g.fill(); g.stroke();
+      g.fillStyle = '#eef2f8';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(qlab, qlx, qly);
+    }
+  }
+}
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+/* ---------------- 曲线拖动 = 只做预览，不改数据 ---------------- */
+function attachChartDrag() {
+  var cv = $('#cv');
+
+  function xToArmor(clientX) {
+    var r = cv.getBoundingClientRect();
+    var padL = 38, padR = 12;
+    var ratio = clamp((clientX - r.left - padL) / (r.width - padL - padR), 0, 1);
+    return ratio * (chartXMax || 2000);
+  }
+
+  cv.addEventListener('pointerdown', function (e) {
+    if (S.zoomed) return;
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();                 // 别让浏览器顺手去选字 / 弹长按菜单
+    drag = { moved: false };
+    previewX = xToArmor(e.clientX);
+    document.body.classList.add('dragging');
+    drawChart();
+  });
+
+  /* 挂在 window 上：手指划出画布也照样跟手 */
+  window.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    drag.moved = true;
+    previewX = xToArmor(e.clientX);
+    if (!S.touched) { S.touched = true; save(); }
+    drawChart();
+  }, { passive: true });
+
+  function endDrag() {
+    if (!drag) return;
+    drag = null;
+    previewX = null;
+    document.body.classList.remove('dragging');
+    drawChart();
+  }
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  // 切到后台 / 失焦时收尾，别把预览挂着
+  window.addEventListener('blur', endDrag);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) endDrag();
+  });
+}
+
+function hint(text) {
+  var p = document.createElement('p');
+  p.style.cssText = 'font-size:11.5px;color:#6b7385;margin-top:10px';
+  p.textContent = text;
+  return p;
+}
+
+/* ---------------- 装备库 ---------------- */
+function openGearSheet() {
+  $('#sheetTitle').textContent = '装备护甲';
+  var body = $('#sheetBody');
+  body.innerHTML = '';
+
+  var head = document.createElement('p');
+  head.innerHTML = '勾选会自动累加到「装备护甲」。数字是我按印象填的，<b>点开就能改</b>，以游戏内为准。';
+  body.appendChild(head);
+
+  S.items.forEach(function (it, i) {
+    var row = document.createElement('div');
+    row.className = 'grow';
+
+    var chk = document.createElement('button');
+    chk.className = 'gchk' + (S.picked[it.id] ? ' on' : '');
+    chk.type = 'button';
+    chk.textContent = S.picked[it.id] ? '✓' : '';
+    chk.addEventListener('click', function () {
+      if (S.picked[it.id]) delete S.picked[it.id]; else S.picked[it.id] = true;
+      S.gear = pickedSum();
+      update(); save();
+      openGearSheet();
+    });
+
+    var nm = document.createElement('input');
+    nm.type = 'text';
+    nm.value = it.name;
+    nm.addEventListener('input', function () { it.name = nm.value; save(); });
+
+    var av = document.createElement('input');
+    av.className = 'num';
+    av.type = 'number';
+    av.inputMode = 'numeric';
+    av.value = it.armor;
+    av.addEventListener('input', function () {
+      it.armor = num(av.value);
+      if (S.picked[it.id]) S.gear = pickedSum();
+      update(); save();
+    });
+
+    var del = document.createElement('button');
+    del.className = 'gdel';
+    del.type = 'button';
+    del.textContent = '×';
+    del.addEventListener('click', function () {
+      delete S.picked[it.id];
+      S.items.splice(i, 1);
+      S.gear = pickedSum();
+      update(); save();
+      openGearSheet();
+    });
+
+    row.appendChild(chk);
+    row.appendChild(nm);
+    row.appendChild(av);
+    row.appendChild(del);
+    body.appendChild(row);
+  });
+
+  var sum = document.createElement('p');
+  sum.className = 'gsum';
+  sum.textContent = '勾选合计 ' + fmt0(pickedSum()) + ' · 当前装备护甲 ' + fmt0(num(S.gear));
+  body.appendChild(sum);
+
+  var btns = document.createElement('div');
+  btns.className = 'btnrow';
+  var addBtn = document.createElement('button');
+  addBtn.className = 'primary';
+  addBtn.textContent = '＋ 添加装备';
+  addBtn.addEventListener('click', function () {
+    S.items.push({ id:'c' + Date.now().toString(36), name:'新装备', armor:0 });
+    save(); openGearSheet();
+  });
+  var resetBtn = document.createElement('button');
+  resetBtn.textContent = '恢复默认';
+  resetBtn.addEventListener('click', function () {
+    S.items = DEFAULT_ITEMS.map(function (o) { return { id:o.id, name:o.name, armor:o.armor }; });
+    S.picked = {};
+    S.gear = 0;
+    update(); save(); openGearSheet();
+    toast('已恢复');
+  });
+  btns.appendChild(addBtn);
+  btns.appendChild(resetBtn);
+  body.appendChild(btns);
+
+  body.appendChild(hint('手调过「装备护甲」滑块的话，勾选会重置——那个数就不再代表勾选合计了。'));
+
+  openSheet();
+}
+
+function pickedSum() {
+  var s = 0;
+  S.items.forEach(function (it) { if (S.picked[it.id]) s += num(it.armor); });
+  return s;
+}
+
+/* ---------------- 说明 ---------------- */
+function openHelpSheet() {
+  $('#sheetTitle').textContent = '怎么算的';
+  var body = $('#sheetBody');
+  body.innerHTML = '';
+
+  body.appendChild(el('p', '物理免伤只跟护甲有关，602 是这个游戏的护甲常数：'));
+
+  var k1 = el('div', '免伤 = 护甲 / (护甲 + 602)\n承伤 = 602 / (护甲 + 602)\n\n602 护甲 → 减一半\n1204 护甲 → 减三分之二', 'kbd');
+  body.appendChild(k1);
+
+  body.appendChild(el('p', '穿透先扣再算，顺序是「先固定，后百分比」：'));
+  body.appendChild(el('div', '穿透后护甲 = (总护甲 − 穿透) × (1 − 百分比穿透)', 'kbd'));
+
+  body.appendChild(el('p', '护甲被穿成负数时不吃上面那条（−602 会除零），改按线性：'));
+  body.appendChild(el('div', '护甲 < 0：免伤 = 护甲 / 602（负数 = 增伤）\n所以 −602 时承伤正好翻倍', 'kbd'));
+
+  body.appendChild(el('p', '曲线上一个点就是一套配置：灰线是没被穿透的，金线是穿透后的。手指按住横向拖，基础护甲跟着变，能看到点顺着曲线走。'));
+  body.appendChild(el('p', '固定分两种，分开钉：「＋ 护甲点」把当前护甲钉在 x 轴上（青色系，竖线 + 点）；「＋ 穿透线」把当前穿透钉成一条曲线（紫橙系）。同类多个颜色不同，最多各 6 个。'));
+  body.appendChild(el('p', '最上面那条灰白线是「0 穿基准」——一点穿透都没有时护甲原本的免伤。它也在下面的列表里，能点行高亮（看它和别的线差多少）、能关数、能删掉；删了列表底下会留一个「＋ 0 穿基准线」随时加回来。'));
+  body.appendChild(el('p', '曲线下面那张列表写着它们的数值。点某一行就高亮它，再点一次取消；护甲点和穿透线是高亮互不干扰的两条道，可以同时亮着——都亮的时候，图上只留那条穿透线在这个护甲点上的数。'));
+  body.appendChild(el('p', '每行右边两个开关：小眼睛关掉＝这条线整根不画（图上和右边一列都没了）；「数」关掉＝线还画、右边那一列照旧，只是图上不再标这条线的数。数字嫌乱就关它。'));
+  body.appendChild(el('p', '同时高亮一个护甲点和一条穿透线时，它们交叉那一格（这个护甲值 × 这条穿透）的数值会亮起来，一眼看到那个点到底多少。'));
+  body.appendChild(el('p', '曲线右上那个「⤢」是横屏放大：点一下整张图转 90° 铺满屏幕，把手机横过来看最舒服，右上角 ✕ 退出。放大时只观看，不能拖动。'));
+  body.appendChild(el('p', '平时当前曲线高亮、其余压暗。点右上「总览」：所有曲线一样粗细，图上不标任何数字、也不画那些护甲竖线，只留小圆点；右边那一列照常给当前护甲的数值。想看某一条就点下面列表里的那一行，它立刻退出总览切过去，再点一次取消就回总览。'));
+  body.appendChild(el('p', '每条竖线（当前护甲那条、每个钉住的护甲点、手指拖出来的那条）都会在它穿过的每条曲线上标出数值，颜色跟着曲线走。同一个护甲值、不同穿透差多少，一眼看出来。同一个位置只标一次；挨太近的数字会自动错开，拉细线指回交点。不想看某条线的数，把那一行的「数」关掉就行。'));
+  body.appendChild(el('p', '图上每条竖线穿过的每条曲线都标着数，右边再排一列当前护甲的。同一个位置只标一次，挨太近的会自动错开、拉细线指回去。'));
+
+  body.appendChild(el('p', '预设平时点一下就套用这个数；要改数值得先点行尾的「编辑」，这时候框才是可输入的，清空内容就删掉那一格。「＋」加新的，最多 10 个，全部记住。'));
+
+  var tip = el('p', '');
+  tip.style.cssText = 'font-size:12px;color:#7f8798';
+  tip.textContent = '装备数值我按印象填的，版本一动官方就调，改数字比等我更新快。';
+  body.appendChild(tip);
+
+  openSheet();
+}
+
+function el(tag, text, cls) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+/* ---------------- 弹层开关 ---------------- */
+function openSheet() {
+  $('#mask').classList.add('on');
+  $('#sheet').classList.add('on');
+}
+function hideSheet() {
+  $('#mask').classList.remove('on');
+  $('#sheet').classList.remove('on');
+}
+// 给 Java 的返回键用（注意别叫 closeSheet，会跟自己递归）
+window.closeSheet = function () {
+  if ($('#sheet').classList.contains('on')) { hideSheet(); return '1'; }
+  return '0';
+};
+
+/* ---------------- 复制（预留） ---------------- */
+function copyText(t) {
+  if (window.AndroidApp && typeof AndroidApp.copy === 'function') {
+    try { AndroidApp.copy(t); return; } catch (e) { }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function () { toast('已复制'); }, function () { });
+  }
+}
+
+/* ---------------- 启动 ---------------- */
+function init() {
+  load();
+  buildControls();
+  attachChartDrag();
+  bindConclusion();
+  update();
+
+  $('#btnGear').addEventListener('click', openGearSheet);
+  $('#btnHelp').addEventListener('click', openHelpSheet);
+  $('#sheetX').addEventListener('click', hideSheet);
+  $('#sheetX').addEventListener('pointerup', function (ev) { ev.stopPropagation(); hideSheet(); });
+  $('#mask').addEventListener('click', hideSheet);
+
+  window.addEventListener('resize', function () { drawChart(); });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { drawChart(); }, 220);
+  });
+}
+
+function bindConclusion() {
+  var hp = $('#inHp');
+  hp.value = S.hp;
+  hp.addEventListener('input', function () {
+    S.hp = clamp(num(hp.value), 0, 30000);
+    renderConclusion();
+    save();
+  });
+  hp.addEventListener('blur', function () { hp.value = S.hp; });
+
+  var tg = $('#inTgt');
+  tg.value = S.target;
+  tg.addEventListener('input', function () {
+    S.target = num(tg.value);
+    renderConclusion();
+    save();
+  });
+
+  $('#btnPinA').addEventListener('click', addPinA);
+  $('#btnPinP').addEventListener('click', addPinP);
+  $('#btnOverview').addEventListener('click', toggleOverview);
+  $('#btnLabel').addEventListener('click', cycleLabelMode);
+  syncLabelBtn();
+  $('#btnZoom').addEventListener('click', toggleZoom);
+  $('#btnZoomClose').addEventListener('click', toggleZoom);
+
+  var ph = $('#pinHead');
+  ph.addEventListener('click', function () {
+    if (!pinCount()) return;
+    S.pinOpen = !S.pinOpen;
+    renderPinList();
+    save();
+  });
+
+  $('#btnCopy').addEventListener('click', function () {
+    var T = totalArmor();
+    var A = currentEff();
+    var r = mitigation(A);
+    var mul = 1 - r;
+    var parts = [];
+    parts.push('护甲 ' + fmt0(T) + '（基础 ' + fmt0(num(S.base)) + ' + 装备 ' + fmt0(num(S.gear)) + '）');
+    var pen = [];
+    if (num(S.flat) > 0) pen.push(fmt0(num(S.flat)));
+    if (num(S.pct) > 0) pen.push(fmt0(num(S.pct)) + '%');
+    if (pen.length) parts.push('穿透 ' + pen.join(' + '));
+    parts.push('有效护甲 ' + fmt0(A));
+    parts.push('免伤 ' + (r * 100).toFixed(1) + '%');
+    parts.push('承伤 ' + mul.toFixed(3) + '×');
+    if (num(S.hp) > 0 && mul > 0.05) parts.push('等效生命 ' + fmt0(num(S.hp) / mul));
+    copyText(parts.join('，'));
+    toast('已复制');
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
