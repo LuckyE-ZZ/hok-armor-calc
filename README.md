@@ -2,6 +2,8 @@
 
 📱 **直接下载安装**：[hok-armor.apk](https://github.com/LuckyE-ZZ/hok-armor-calc/releases/download/v1.0.0/hok-armor.apk)（66 KB，Android 7.0+，离线可用）
 
+🌍 **网页版**（不装也能用）：<https://luckye-zz.github.io/hok-armor-calc/> — 手机浏览器打开，加到主屏幕就是全屏 App
+
 🌐 仓库：<https://github.com/LuckyE-ZZ/hok-armor-calc>
 
 ---
