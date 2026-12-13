@@ -1,8 +1,14 @@
 # 王者荣耀 · 护甲免伤计算器
 
+📱 **直接下载安装**：[hok-armor.apk](https://github.com/LuckyE-ZZ/hok-armor-calc/releases/download/v1.0.0/hok-armor.apk)（66 KB，Android 7.0+，离线可用）
+
+🌐 仓库：<https://github.com/LuckyE-ZZ/hok-armor-calc>
+
+---
+
 手机小工具。上面一张护甲—免伤曲线（按住能拖动预览，但不改任何数据），下面四个条子：基础护甲、装备护甲、穿透、百分比穿透。数据只从下面来，曲线的黄点也只听下面四个值的。预设能一键套用、点「编辑」才改得动。曲线上的固定点可以钉好几个，颜色分开，曲线下面还有张列表管它们。最下面结论卡：等效生命、反推护甲、一键复制。
 
-> 纯前端单页，`app.html` 就是整个 App；`hok-armor.apk` 是 WebView 壳子，60 KB，离线可用。
+> 纯前端单页，`app.html` 就是整个 App；`hok-armor.apk` 是 WebView 壳子，66 KB，离线可用。
 
 ---
 
